@@ -366,6 +366,48 @@ class PaymentTest {
         }
 
 
+        //creating
+        static Stream<Arguments> invalidCreatedTransitionScenarios(){
+                return Stream.of(
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        Payment.create(),
+                                        Payment::fail,
+                                        CREATED
+                                ),
+                                new InvalidTransitionScenario(
+                                        Payment.create(),
+                                        Payment::confirm,
+                                        CREATED
+                                ),
+                                new InvalidTransitionScenario(
+                                        Payment.create(),
+                                        Payment::reconcile,
+                                        CREATED
+                                ),
+                                new InvalidTransitionScenario(
+                                        Payment.create(),
+                                        Payment::confirmReconciliation,
+                                        CREATED
+                                ),
+                                new InvalidTransitionScenario(
+                                        Payment.create(),
+                                        Payment::failReconciliation,
+                                        CREATED
+                                ),
+                                new InvalidTransitionScenario(
+                                        Payment.create(),
+                                        payment -> createPayment(),
+                                        CREATED
+                                )
+                        )
+                );
+        }
+
+        //process
+        static Stream<Arguments> invalidProcessingTransitionScenarios
+
+
 
 
 }
