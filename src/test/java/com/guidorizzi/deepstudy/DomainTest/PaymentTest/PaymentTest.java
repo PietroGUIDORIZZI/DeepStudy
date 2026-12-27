@@ -1,0 +1,352 @@
+package com.guidorizzi.deepstudy.DomainTest.PaymentTest;
+
+import com.guidorizzi.deepstudy.Domain.Payment;
+import com.guidorizzi.deepstudy.Domain.PaymentStatus;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.util.stream.Stream;
+
+import static com.guidorizzi.deepstudy.Domain.PaymentStatus.*;
+import static com.guidorizzi.deepstudy.DomainTest.PaymentTest.PaymentTestDataFactory.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+class PaymentTest {
+
+        //CREATION
+
+        //Positive
+        @Test
+        void shouldCreatePaymentWithCreatedStatus(){
+                Payment payment = Payment.create();
+
+                assertEquals(
+                        PaymentStatus.CREATED,
+                        payment.getPaymentStatus()
+                );
+        }
+
+
+
+       //PROCESSING
+       //Positive
+       @Test
+       void shouldStartPaymentProcessingFromCreatedStatus(){
+                Payment payment = Payment.create();
+                payment.startProcess();
+
+                assertEquals(
+                        PaymentStatus.PROCESSING,
+                        payment.getPaymentStatus()
+                );
+        }
+        //Negative
+        @ParameterizedTest
+        @MethodSource("invalidStartProcessingScenarios")
+        void shouldNotStartProcessingFromInvalidState(
+                Payment payment, PaymentStatus expectedStatus
+        ){
+                assertThrows(IllegalStateException.class,
+                        payment::startProcess);
+
+                assertEquals(expectedStatus, payment.getPaymentStatus());
+        }
+        static Stream<Arguments> invalidStartProcessingScenarios(){
+
+                Payment pProcessing = processingPayment();
+
+                Payment pCancelled = cancelledPayment();
+
+                Payment pFailed = failedPayment();
+
+                Payment pFailedReconcile = failReconciliationPayment();
+
+                Payment pConfirmed = confirmedPayment();
+
+                Payment pConfirmedReconcile = confirmReconciliationPayment();
+
+                Payment pReconcile = reconcilePayment();
+
+                return Stream.of(
+                        Arguments.of(pProcessing, PaymentStatus.PROCESSING),
+                        Arguments.of(pCancelled, PaymentStatus.CANCELLED),
+                        Arguments.of(pConfirmed, PaymentStatus.CONFIRMED),
+                        Arguments.of(pConfirmedReconcile, PaymentStatus.CONFIRMED),
+                        Arguments.of(pFailed, PaymentStatus.FAILED),
+                        Arguments.of(pFailedReconcile, PaymentStatus.FAILED),
+                        Arguments.of(pReconcile, PaymentStatus.PENDING_RECONCILIATION)
+                );
+
+        }
+
+
+       //CONFIRM
+       //POSITIVE
+       static Stream<Arguments> validPaymentConfirmationScenarios(){
+
+               Payment pConfirm = processingPayment();
+
+               return Stream.of(
+                       Arguments.of(pConfirm, PaymentStatus.CONFIRMED)
+               );
+       }
+
+        @ParameterizedTest
+        @MethodSource("validPaymentConfirmationScenarios")
+        void shouldConfirmFromValidStates(
+                Payment payment, PaymentStatus expectedStatus
+        ){
+                payment.confirm();
+                assertEquals(expectedStatus, payment.getPaymentStatus());
+        }
+
+        //Negative
+        static Stream<Arguments> paymentConfirmationInvalidScenarios() {
+                Payment pCreated = Payment.create();
+
+                Payment pConfirmedRegularFlow = confirmedPayment();
+
+                Payment pConfirmedPendingFlow = confirmReconciliationPayment();
+
+                Payment pFailedRegularFlow = failedPayment();
+
+                Payment pFailedPendingFlow = failReconciliationPayment();
+
+                Payment pReconciliation = reconcilePayment();
+
+                Payment  pCancelled = cancelledPayment();
+
+                return Stream.of(
+                        Arguments.of(pCreated, PaymentStatus.CREATED),
+                        Arguments.of(pConfirmedRegularFlow, PaymentStatus.CONFIRMED),
+                        Arguments.of(pConfirmedPendingFlow, PaymentStatus.CONFIRMED),
+                        Arguments.of(pReconciliation, PaymentStatus.PENDING_RECONCILIATION),
+                        Arguments.of(pFailedRegularFlow, PaymentStatus.FAILED),
+                        Arguments.of(pFailedPendingFlow, PaymentStatus.FAILED),
+                        Arguments.of(pCancelled, PaymentStatus.CANCELLED)
+                );
+        }
+        @ParameterizedTest
+        @MethodSource("paymentConfirmationInvalidScenarios")
+        void shouldNotConfirmFromInvalidStates(
+                Payment payment,
+                PaymentStatus expectedStatus
+        ){
+                assertThrows(IllegalStateException.class,
+                        payment::confirm);
+                assertEquals(expectedStatus,
+                        payment.getPaymentStatus());
+        }
+
+        @Test
+        void shouldFailPaymentFromProcessingStatus(){
+                Payment payment = Payment.create();
+                payment.startProcess();
+                payment.fail();
+
+                assertEquals(
+                        PaymentStatus.FAILED,
+                        payment.getPaymentStatus()
+                );
+        }
+        static Stream<Arguments> invalidFailScenarios(){
+                Payment pCreated = Payment.create();
+                Payment pFailed = failedPayment();
+                Payment pFailedByReconciliation = failReconciliationPayment();
+                Payment pConfirmed = confirmedPayment();
+                Payment pConfirmedByReconciliation = confirmReconciliationPayment();
+                Payment pReconcile = reconcilePayment();
+                Payment pCancelled = cancelledPayment();
+                return Stream.of(
+                        Arguments.of(pCreated, CREATED),
+                        Arguments.of(pFailed, FAILED),
+                        Arguments.of(pFailedByReconciliation, FAILED),
+                        Arguments.of(pConfirmed, CONFIRMED),
+                        Arguments.of(pConfirmedByReconciliation, CONFIRMED),
+                        Arguments.of(pReconcile, PENDING_RECONCILIATION),
+                        Arguments.of(pCancelled, CANCELLED)
+                );
+        }
+        @ParameterizedTest
+        @MethodSource("invalidFailScenarios")
+        void shouldNotFailFromInvalidTransitions(Payment payment, PaymentStatus expectedStatus){
+                assertThrows(IllegalStateException.class, payment::fail);
+                assertEquals(expectedStatus, payment.getPaymentStatus());
+        }
+
+        //RECONCILIATION
+
+        @Test
+        void shouldMarkForReconciliationFromProcessingState(){
+                Payment payment = processingPayment();
+                payment.reconcile();
+                assertEquals(PENDING_RECONCILIATION, payment.getPaymentStatus());
+        }
+
+        static Stream<Arguments> invalidReconcileScenarios(){
+                Payment pCreated = Payment.create();
+
+                Payment pCancelled = cancelledPayment();
+
+                Payment pReconcile = reconcilePayment();
+
+                Payment pConfirmed = confirmedPayment();
+
+                Payment pConfirmedByReconciliation = confirmReconciliationPayment();
+
+                Payment pFailed = failedPayment();
+
+                Payment pFailedByReconciliation = failReconciliationPayment();
+
+                return Stream.of(
+                        Arguments.of(pCreated, PaymentStatus.CREATED),
+                        Arguments.of(pCancelled, PaymentStatus.CANCELLED),
+                        Arguments.of(pReconcile, PENDING_RECONCILIATION),
+                        Arguments.of(pConfirmed, CONFIRMED),
+                        Arguments.of(pConfirmedByReconciliation, CONFIRMED),
+                        Arguments.of(pFailed, FAILED),
+                        Arguments.of(pFailedByReconciliation, FAILED)
+                );
+        }
+        @ParameterizedTest
+        @MethodSource("invalidReconcileScenarios")
+        void shouldNotReconcileFromInvalidStates(Payment payment, PaymentStatus expectedStatus){
+                assertThrows(IllegalStateException.class, payment::reconcile);
+                assertEquals(expectedStatus, payment.getPaymentStatus());
+        }
+
+
+
+        static Stream<Arguments> invalidConfirmReconciliationScenarios(){
+                Payment pCreated = Payment.create();
+                Payment pProcessing = processingPayment();
+                Payment pFailed = failedPayment();
+                Payment pFailedByReconciliation = failReconciliationPayment();
+                Payment pConfirmed = confirmedPayment();
+                Payment pConfirmedByReconciliation = confirmReconciliationPayment();
+                Payment pCancelled = cancelledPayment();
+                return Stream.of(
+                        Arguments.of(pCreated, CREATED),
+                        Arguments.of(pProcessing, PROCESSING),
+                        Arguments.of(pFailed, FAILED),
+                        Arguments.of(pFailedByReconciliation, FAILED),
+                        Arguments.of(pConfirmed, CONFIRMED),
+                        Arguments.of(pConfirmedByReconciliation, CONFIRMED),
+                        Arguments.of(pCancelled, CANCELLED)
+                );
+        }
+        @ParameterizedTest
+        @MethodSource("invalidConfirmReconciliationScenarios")
+        void shouldNotConfirmReconciliationFromInvalidStates(Payment payment, PaymentStatus expectedStatus){
+                assertThrows(IllegalStateException.class,
+                        payment::confirmReconciliation);
+                assertEquals(expectedStatus,  payment.getPaymentStatus());
+        }
+        @Test
+        void shouldConfirmPaymentAfterReconciliation(){
+                Payment payment = Payment.create();
+                payment.startProcess();
+                payment.reconcile();
+                payment.confirmReconciliation();
+                assertEquals(
+                        PaymentStatus.CONFIRMED,
+                        payment.getPaymentStatus()
+                );
+        }
+
+        @ParameterizedTest
+        @MethodSource("invalidFailReconciliationScenarios")
+        void shouldNotFailReconciliationFromInvalidStates(Payment payment, PaymentStatus expectedStatus){
+                assertThrows(IllegalStateException.class, payment::failReconciliation);
+                assertEquals(expectedStatus, payment.getPaymentStatus());
+        }
+
+        static Stream<Arguments> invalidFailReconciliationScenarios(){
+                Payment pCreated = Payment.create();
+
+                Payment pProcessing = processingPayment();
+
+                Payment pConfirmedRegularFlow = confirmedPayment();
+
+                Payment pConfirmedPendingFlow = confirmReconciliationPayment();
+
+                Payment pFailedRegularFlow = failedPayment();
+
+                Payment pFailedPendingFlow = failReconciliationPayment();
+
+                Payment pCancelled = cancelledPayment();
+
+                return Stream.of(
+                        Arguments.of(pCreated, CREATED),
+                        Arguments.of(pProcessing, PaymentStatus.PROCESSING),
+                        Arguments.of(pConfirmedRegularFlow, PaymentStatus.CONFIRMED),
+                        Arguments.of(pConfirmedPendingFlow, PaymentStatus.CONFIRMED),
+                        Arguments.of(pFailedRegularFlow, PaymentStatus.FAILED),
+                        Arguments.of(pFailedPendingFlow, PaymentStatus.FAILED),
+                        Arguments.of(pCancelled, PaymentStatus.CANCELLED)
+                );
+        }
+
+
+        //Positive
+        @Test
+        void shouldFailReconciliationFromPendingReconciliationState(){
+             Payment p = reconcilePayment();
+             p.failReconciliation();
+             assertEquals(FAILED, p.getPaymentStatus() );
+        }
+
+        //CANCEL
+        @Test
+        void shouldCancelPaymentFromCreatedState(){
+                Payment payment = Payment.create();
+                payment.cancel();
+                assertEquals(CANCELLED, payment.getPaymentStatus());
+        }
+
+        static Stream<Arguments> paymentCancellationScenarios() {
+               Payment pProcessing = processingPayment();
+
+               Payment pConfirmedRegularFlow = confirmedPayment();
+
+               Payment pConfirmedPendingFlow = confirmReconciliationPayment();
+
+               Payment pFailedRegularFlow = failedPayment();
+
+               Payment pFailedPendingFlow = failReconciliationPayment();
+
+               Payment pReconciliation = reconcilePayment();
+
+               Payment pCancelled = cancelledPayment();
+
+               return Stream.of(
+                       Arguments.of(pProcessing, PaymentStatus.PROCESSING),
+                       Arguments.of(pConfirmedRegularFlow, PaymentStatus.CONFIRMED),
+                       Arguments.of(pConfirmedPendingFlow, PaymentStatus.CONFIRMED),
+                       Arguments.of(pFailedRegularFlow, PaymentStatus.FAILED),
+                       Arguments.of(pFailedPendingFlow, PaymentStatus.FAILED),
+                       Arguments.of(pReconciliation, PaymentStatus.PENDING_RECONCILIATION),
+                       Arguments.of(pCancelled, PaymentStatus.CANCELLED)
+               );
+        }
+        @ParameterizedTest
+        @MethodSource("paymentCancellationScenarios")
+        void shouldNotCancelPaymentFromInvalidStates(
+                Payment payment,
+                PaymentStatus expectedStatus
+        ){
+                assertThrows(IllegalStateException.class,
+                        payment::cancel);
+                assertEquals(expectedStatus,
+                        payment.getPaymentStatus());
+        }
+
+
+
+
+
+
+}
