@@ -7,6 +7,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static com.guidorizzi.deepstudy.Domain.PaymentStatus.*;
@@ -345,6 +346,24 @@ class PaymentTest {
         }
 
 
+        static Stream<Arguments> validTransitionScenarios(){
+                return Stream.of(
+                        Arguments.of(new TransitionScenario(
+                                reconcilePayment(),
+                                Payment::failReconciliation,
+                                FAILED
+                        ))
+                );
+        }
+
+        @ParameterizedTest
+        @MethodSource("validTransitionScenarios")
+        void shouldExecuteValidTransitions(TransitionScenario scenario){
+                Payment payment  = scenario.getInitialPayment();
+                Consumer<Payment> operationToExecute = scenario.getOperationToExecute();
+                operationToExecute.accept(payment);
+                assertEquals(scenario.getExpectedStatus(), payment.getPaymentStatus());
+        }
 
 
 
