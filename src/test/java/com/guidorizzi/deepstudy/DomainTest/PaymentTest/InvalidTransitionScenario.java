@@ -5,12 +5,12 @@ import com.guidorizzi.deepstudy.Domain.PaymentStatus;
 
 import java.util.function.Consumer;
 
-public class TransitionScenario {
+public class InvalidTransitionScenario {
         private Payment initialPayment;
         private Consumer<Payment> operationToExecute;
         private PaymentStatus expectedStatus;
 
-        public TransitionScenario(Payment initialPayment, Consumer<Payment> operationToExecute, PaymentStatus expectedStatus){
+        public InvalidTransitionScenario(Payment initialPayment, Consumer<Payment> operationToExecute, PaymentStatus expectedStatus){
                 this.initialPayment = initialPayment;
                 this.operationToExecute = operationToExecute;
                 this.expectedStatus = expectedStatus;

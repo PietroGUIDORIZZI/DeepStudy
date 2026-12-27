@@ -348,7 +348,7 @@ class PaymentTest {
 
         static Stream<Arguments> validTransitionScenarios(){
                 return Stream.of(
-                        Arguments.of(new TransitionScenario(
+                        Arguments.of(new VaalidTransitionScenario(
                                 reconcilePayment(),
                                 Payment::failReconciliation,
                                 FAILED
@@ -358,7 +358,7 @@ class PaymentTest {
 
         @ParameterizedTest
         @MethodSource("validTransitionScenarios")
-        void shouldExecuteValidTransitions(TransitionScenario scenario){
+        void shouldExecuteValidTransitions(VaalidTransitionScenario scenario){
                 Payment payment  = scenario.getInitialPayment();
                 Consumer<Payment> operationToExecute = scenario.getOperationToExecute();
                 operationToExecute.accept(payment);
