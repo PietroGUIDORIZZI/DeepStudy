@@ -348,7 +348,7 @@ class PaymentTest {
 
         static Stream<Arguments> validTransitionScenarios(){
                 return Stream.of(
-                        Arguments.of(new VaalidTransitionScenario(
+                        Arguments.of(new ValidTransitionScenario(
                                 reconcilePayment(),
                                 Payment::failReconciliation,
                                 FAILED
@@ -358,11 +358,11 @@ class PaymentTest {
 
         @ParameterizedTest
         @MethodSource("validTransitionScenarios")
-        void shouldExecuteValidTransitions(VaalidTransitionScenario scenario){
-                Payment payment  = scenario.getInitialPayment();
-                Consumer<Payment> operationToExecute = scenario.getOperationToExecute();
+        void shouldExecuteValidTransitions(ValidTransitionScenario scenario){
+                Payment payment  = scenario.initialPayment();
+                Consumer<Payment> operationToExecute = scenario.operationToExecute();
                 operationToExecute.accept(payment);
-                assertEquals(scenario.getExpectedStatus(), payment.getPaymentStatus());
+                assertEquals(scenario.expectedStatus(), payment.getPaymentStatus());
         }
 
 
@@ -373,39 +373,289 @@ class PaymentTest {
                                 new InvalidTransitionScenario(
                                         Payment.create(),
                                         Payment::fail,
-                                        CREATED
-                                ),
+                                        CREATED,
+                                        IllegalStateException.class
+                                )),
+                                Arguments.of(
                                 new InvalidTransitionScenario(
                                         Payment.create(),
                                         Payment::confirm,
-                                        CREATED
-                                ),
+                                        CREATED,
+                                        IllegalStateException.class
+                                )),
+                                Arguments.of(
                                 new InvalidTransitionScenario(
                                         Payment.create(),
                                         Payment::reconcile,
-                                        CREATED
-                                ),
+                                        CREATED,
+                                        IllegalStateException.class
+                                )),
+                                Arguments.of(
                                 new InvalidTransitionScenario(
                                         Payment.create(),
                                         Payment::confirmReconciliation,
-                                        CREATED
-                                ),
+                                        CREATED,
+                                        IllegalStateException.class
+                                )),
+                                Arguments.of(
                                 new InvalidTransitionScenario(
                                         Payment.create(),
                                         Payment::failReconciliation,
-                                        CREATED
-                                ),
-                                new InvalidTransitionScenario(
-                                        Payment.create(),
-                                        payment -> createPayment(),
-                                        CREATED
+                                        CREATED,
+                                        IllegalStateException.class
                                 )
                         )
                 );
         }
 
         //process
-        static Stream<Arguments> invalidProcessingTransitionScenarios
+        static Stream<Arguments> invalidProcessingTransitionScenarios(){
+                return Stream.of(
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        processingPayment(),
+                                        Payment::startProcess,
+                                        PROCESSING,
+                                        IllegalStateException.class
+                                )),
+                                Arguments.of(
+                                        new InvalidTransitionScenario(
+                                        processingPayment(),
+                                        Payment::cancel,
+                                        PROCESSING,
+                                        IllegalStateException.class
+                                )),
+                                Arguments.of(
+                                        new InvalidTransitionScenario(
+                                        processingPayment(),
+                                        Payment::failReconciliation,
+                                        PROCESSING,
+                                        IllegalStateException.class
+                                )),
+                                Arguments.of(
+                                new InvalidTransitionScenario(
+                                        processingPayment(),
+                                        Payment::confirmReconciliation,
+                                        PROCESSING,
+                                        IllegalStateException.class
+                                )
+                        )
+                );
+        }
+
+        //cancel
+
+        static Stream<Arguments> invalidCancelledTransitionScenarios(){
+                return Stream.of(
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        cancelledPayment(),
+                                        Payment::cancel,
+                                        CANCELLED,
+                                        IllegalStateException.class
+                                )),
+                        Arguments.of(
+                                        new InvalidTransitionScenario(
+                                        cancelledPayment(),
+                                        payment -> processingPayment(),
+                                        CANCELLED,
+                                        IllegalStateException.class
+                                )),
+                        Arguments.of(
+                                        new InvalidTransitionScenario(
+                                                cancelledPayment(),
+                                                Payment::fail,
+                                                CANCELLED,
+                                                IllegalStateException.class
+                                )),
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        cancelledPayment(),
+                                        Payment::confirm,
+                                        CANCELLED,
+                                        IllegalStateException.class
+                                )),
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        cancelledPayment(),
+                                        Payment::reconcile,
+                                        CANCELLED,
+                                        IllegalStateException.class
+                                )),
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        cancelledPayment(),
+                                        Payment::failReconciliation,
+                                        CANCELLED,
+                                        IllegalStateException.class
+                                )),
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        cancelledPayment(),
+                                        Payment::confirmReconciliation,
+                                        CANCELLED,
+                                        IllegalStateException.class
+                                )
+                        )
+                );
+        }
+
+        //Fail
+        static Stream<Arguments> invalidFailTransitionScenarios(){
+                return Stream.of(
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        failedPayment(),
+                                        Payment::fail,
+                                        FAILED,
+                                        IllegalStateException.class)
+                        ),
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        failedPayment(),
+                                        Payment::startProcess,
+                                        FAILED,
+                                        IllegalStateException.class)
+                        ),
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        failedPayment(),
+                                        Payment::confirmReconciliation,
+                                        FAILED,
+                                        IllegalStateException.class)
+                        ),
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        failedPayment(),
+                                        Payment::failReconciliation,
+                                        FAILED,
+                                        IllegalStateException.class)
+                        ),
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        failedPayment(),
+                                        Payment::confirm,
+                                        FAILED,
+                                        IllegalStateException.class)
+                        ),
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        failedPayment(),
+                                        Payment::reconcile,
+                                        FAILED,
+                                        IllegalStateException.class)
+                        ),
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        failedPayment(),
+                                        Payment::cancel,
+                                        FAILED,
+                                        IllegalStateException.class)
+                        )
+                        );
+        }
+
+        //Confirm
+        static Stream<Arguments> invalidConfirmTransitionScenarios(){
+                return Stream.of(
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        confirmedPayment(),
+                                        Payment::cancel,
+                                        CONFIRMED,
+                                        IllegalStateException.class
+
+                                )
+                        ),
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        confirmedPayment(),
+                                        Payment::startProcess,
+                                        CONFIRMED,
+                                        IllegalStateException.class
+                                )
+                        ),
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        confirmedPayment(),
+                                        Payment::confirm,
+                                        CONFIRMED,
+                                        IllegalStateException.class
+                                )
+                        ),
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        confirmedPayment(),
+                                        Payment::fail,
+                                        CONFIRMED,
+                                        IllegalStateException.class
+                                )
+                        ),
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        confirmedPayment(),
+                                        Payment::reconcile,
+                                        CONFIRMED,
+                                        IllegalStateException.class
+                                )
+                        ),
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        confirmedPayment(),
+                                        Payment::confirmReconciliation,
+                                        CONFIRMED,
+                                        IllegalStateException.class
+                                )
+                        ),
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        confirmedPayment(),
+                                        Payment::failReconciliation,
+                                        CONFIRMED,
+                                        IllegalStateException.class
+                                )
+                        )
+
+                );
+        }
+
+        //Reconcile
+        static Stream<Arguments> invalidReconcileTransitionScenarios(){
+                return Stream.of(
+                        Arguments.of(
+                                new InvalidTransitionScenario(
+                                        reconcilePayment(),
+                                        Payment::cancel,
+                                        PENDING_RECONCILIATION,
+                                        IllegalStateException.class
+                                )
+                        ),Arguments.of(
+                                new InvalidTransitionScenario(
+                                        reconcilePayment(),
+                                        Payment::startProcess,
+                                        PENDING_RECONCILIATION,
+                                        IllegalStateException.class
+                                )
+                        ),Arguments.of(
+                                new InvalidTransitionScenario(
+                                        reconcilePayment(),
+                                        Payment::fail,
+                                        PENDING_RECONCILIATION,
+                                        IllegalStateException.class
+                                )
+                        ),Arguments.of(
+                                new InvalidTransitionScenario(
+                                        reconcilePayment(),
+                                        Payment::confirm,
+                                        PENDING_RECONCILIATION,
+                                        IllegalStateException.class
+                                )
+                        ));
+
+
+
+        }
+
 
 
 

@@ -4,8 +4,7 @@ import com.guidorizzi.deepstudy.Domain.Payment;
 
 public class PaymentTestDataFactory {
         protected static Payment createPayment(){
-                Payment p = Payment.create();
-                return p;
+                return Payment.create();
         }
 
         protected static Payment processingPayment(){

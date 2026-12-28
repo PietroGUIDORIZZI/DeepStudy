@@ -5,26 +5,8 @@ import com.guidorizzi.deepstudy.Domain.PaymentStatus;
 
 import java.util.function.Consumer;
 
-public class InvalidTransitionScenario {
-        private Payment initialPayment;
-        private Consumer<Payment> operationToExecute;
-        private PaymentStatus expectedStatus;
+public record InvalidTransitionScenario(Payment initialPayment, Consumer<Payment> operationToExecute,
+                                        PaymentStatus expectedStatus,
+                                        Class<? extends RuntimeException> expectedException) {
 
-        public InvalidTransitionScenario(Payment initialPayment, Consumer<Payment> operationToExecute, PaymentStatus expectedStatus){
-                this.initialPayment = initialPayment;
-                this.operationToExecute = operationToExecute;
-                this.expectedStatus = expectedStatus;
-        }
-
-        public Payment getInitialPayment() {
-                return initialPayment;
-        }
-
-        public Consumer<Payment> getOperationToExecute() {
-                return operationToExecute;
-        }
-
-        public PaymentStatus getExpectedStatus() {
-                return expectedStatus;
-        }
 }
