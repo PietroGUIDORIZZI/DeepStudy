@@ -650,6 +650,13 @@ class PaymentTest {
                                         PENDING_RECONCILIATION,
                                         IllegalStateException.class
                                 )
+                        ),Arguments.of(
+                                new InvalidTransitionScenario(
+                                        reconcilePayment(),
+                                        Payment::reconcile,
+                                        PENDING_RECONCILIATION,
+                                        IllegalStateException.class
+                                )
                         ));
 
 
