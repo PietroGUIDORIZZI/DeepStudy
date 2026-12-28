@@ -457,7 +457,7 @@ class PaymentTest {
                         Arguments.of(
                                         new InvalidTransitionScenario(
                                         cancelledPayment(),
-                                        payment -> processingPayment(),
+                                        Payment::startProcess,
                                         CANCELLED,
                                         IllegalStateException.class
                                 )),
@@ -662,6 +662,9 @@ class PaymentTest {
 
 
         }
+
+        //ConfirmedReconciliation
+        static Stream<Arguments> invalidConfirmedReconciliationScenarios(){.....}
 
 
 
